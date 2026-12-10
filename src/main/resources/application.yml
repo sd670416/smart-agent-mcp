@@ -23,6 +23,8 @@ management:
         include: health
 
 workbuddy:
+  oauth:
+    enabled: false
   task-directory: ${WORKBUDDY_TASK_DIRECTORY:./workbuddy-tasks}
   business-enabled: ${WORKBUDDY_BUSINESS_ENABLED:false}
   smart-ai:

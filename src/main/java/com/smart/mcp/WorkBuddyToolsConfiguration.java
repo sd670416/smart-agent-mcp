@@ -23,12 +23,42 @@ class WorkBuddyToolsConfiguration {
     private static final Map<String, Object> STRING = Map.of("type", "string");
 
     @Bean
-    WebMvcStreamableServerTransportProvider workBuddyTransport(ObjectMapper mapper) {
+    org.springframework.boot.web.servlet.FilterRegistrationBean<org.springframework.web.filter.OncePerRequestFilter>
+            workBuddyOAuthFilter(org.springframework.beans.factory.ObjectProvider<WorkBuddyOAuth> oauth) {
+        org.springframework.web.filter.OncePerRequestFilter filter = new org.springframework.web.filter.OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response, jakarta.servlet.FilterChain chain)
+                    throws java.io.IOException, jakarta.servlet.ServletException {
+                WorkBuddyOAuth gateway = oauth.getIfAvailable();
+                if (gateway != null && gateway.credential(request.getHeader("Authorization")) == null) {
+                    response.setStatus(401);
+                    response.setHeader("WWW-Authenticate", gateway.challenge());
+                    response.setHeader("Cache-Control", "no-store");
+                    return;
+                }
+                chain.doFilter(request, response);
+            }
+        };
+        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+        registration.addUrlPatterns("/mcp");
+        return registration;
+    }
+
+    @Bean
+    WebMvcStreamableServerTransportProvider workBuddyTransport(ObjectMapper mapper,
+            org.springframework.beans.factory.ObjectProvider<WorkBuddyOAuth> oauth) {
         return WebMvcStreamableServerTransportProvider.builder()
                 .jsonMapper(new JacksonMcpJsonMapper(mapper))
                 .mcpEndpoint("/mcp")
                 .contextExtractor(request -> {
                     String authorization = request.headers().firstHeader("Authorization");
+                    WorkBuddyOAuth gateway = oauth.getIfAvailable();
+                    if (gateway != null) {
+                        Credential credential = gateway.credential(authorization);
+                        return credential == null ? McpTransportContext.EMPTY
+                                : McpTransportContext.create(Map.of(CREDENTIAL, credential));
+                    }
                     String tenant = request.headers().firstHeader("Tenant-Id");
                     String identity = request.headers().firstHeader("Identity-Id");
                     if (authorization == null || !authorization.startsWith("Bearer ")
@@ -124,7 +154,7 @@ class WorkBuddyToolsConfiguration {
         return CallToolResult.builder().isError(true).addTextContent(message).build();
     }
 
-    private record Credential(String token, String tenantId, String identityId)
+    record Credential(String token, String tenantId, String identityId)
             implements SmartAiChatClient.UserCredential {
         @Override public String toString() { return "WorkBuddy credential"; }
     }

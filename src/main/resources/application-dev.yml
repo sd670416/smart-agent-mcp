@@ -1,2 +1,6 @@
 workbuddy:
   business-enabled: ${WORKBUDDY_BUSINESS_ENABLED:true}
+  oauth:
+    enabled: true
+    issuer: http://127.0.0.1:18081
+    web-origin: http://localhost:8081

@@ -87,6 +87,11 @@ final class SmartAiChatClient {
                 .headers(headers -> setCredentials(headers, credential)).retrieve().toBodilessEntity();
     }
 
+    JsonNode authorizationIdentity(UserCredential credential) {
+        return client.get().uri("/ai/external/workbuddy/authorization/identity")
+                .headers(headers -> setCredentials(headers, credential)).retrieve().body(JsonNode.class);
+    }
+
     private RestClient.RequestBodySpec post(String path, UserCredential credential) {
         return client.post().uri(path).contentType(MediaType.APPLICATION_JSON)
                 .headers(headers -> setCredentials(headers, credential));
