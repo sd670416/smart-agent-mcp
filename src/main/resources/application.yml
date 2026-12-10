@@ -1,0 +1,29 @@
+server:
+  address: 127.0.0.1
+  port: ${WORKBUDDY_MCP_PORT:18081}
+
+spring:
+  application:
+    name: smart-agent-mcp
+  profiles:
+    default: dev
+  ai:
+    mcp:
+      server:
+        name: smart-agent-mcp
+        version: 0.1.0
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+workbuddy:
+  task-directory: ${WORKBUDDY_TASK_DIRECTORY:./workbuddy-tasks}
+  business-enabled: ${WORKBUDDY_BUSINESS_ENABLED:false}
+  smart-ai:
+    base-url: ${WORKBUDDY_SMART_AI_BASE_URL:http://127.0.0.1:8888}
