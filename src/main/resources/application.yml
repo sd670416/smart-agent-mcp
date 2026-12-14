@@ -6,7 +6,7 @@ spring:
   application:
     name: smart-agent-mcp
   profiles:
-    default: dev
+    default: uat
   ai:
     mcp:
       server:

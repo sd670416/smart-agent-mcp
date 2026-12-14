@@ -2,5 +2,7 @@ workbuddy:
   business-enabled: ${WORKBUDDY_BUSINESS_ENABLED:true}
   oauth:
     enabled: true
-    issuer: http://gongcheng.pstech360.com/ai
-    web-origin: http://gongcheng.pstech360.com
+    issuer: https://gongcheng.pstech360.com/ai
+    web-origin: https://gongcheng.pstech360.com
+  smart-ai:
+    base-url: http://127.0.0.1:5084

@@ -37,7 +37,7 @@ final class WorkBuddyOAuth {
     WorkBuddyOAuth(@Value("${workbuddy.oauth.issuer}") String issuer,
             @Value("${workbuddy.oauth.web-origin}") String webOrigin, SmartAiChatClient upstream,
             ObjectMapper mapper, @Value("${workbuddy.task-directory}") String directory) throws IOException {
-        this.issuer = issuer;
+        this.issuer = issuer.replaceFirst("/+$", "");
         this.webOrigin = webOrigin;
         this.upstream = upstream;
         this.mapper = mapper;
@@ -54,7 +54,7 @@ final class WorkBuddyOAuth {
         return Map.of("resource", issuer + "/mcp", "authorization_servers", new String[]{issuer});
     }
 
-    @GetMapping("/.well-known/oauth-authorization-server")
+    @GetMapping({"/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/ai"})
     Map<String, Object> metadata() {
         return Map.of("issuer", issuer, "authorization_endpoint", issuer + "/oauth/authorize",
                 "token_endpoint", issuer + "/oauth/token", "registration_endpoint", issuer + "/oauth/register",
@@ -124,7 +124,11 @@ final class WorkBuddyOAuth {
     @RequestMapping(value = "/oauth/consent", method = {RequestMethod.GET, RequestMethod.POST})
     ResponseEntity<?> consent(jakarta.servlet.http.HttpServletRequest request,
             @RequestParam(value = "request", required = false) String id) {
-        if (!webOrigin.equals(request.getHeader("Origin"))) return ResponseEntity.status(403).build();
+        boolean preview = "GET".equals(request.getMethod());
+        String origin = request.getHeader("Origin");
+        if (!webOrigin.equals(origin) && !(preview && origin == null)) {
+            return ResponseEntity.status(403).build();
+        }
         var response = ResponseEntity.ok().cacheControl(CacheControl.noStore());
         Pending grant = id == null ? null : pending.get(id);
         if (grant == null || !grant.expires().isAfter(Instant.now())) return response.body(Map.of("error", "expired_request"));
@@ -142,7 +146,7 @@ final class WorkBuddyOAuth {
             return response.body(Map.of("error", rejected.getStatusCode().value() == 401 ? "login_required" : "access_denied"));
         }
         if (account == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
-        if ("GET".equals(request.getMethod())) return response.body(account);
+        if (preview) return response.body(account);
         Instant now = Instant.now();
         sessions.values().removeIf(session -> !session.expires().isAfter(now));
         if (sessions.size() >= 4096 || !grant.expires().isAfter(now) || !pending.remove(id, grant)) {
